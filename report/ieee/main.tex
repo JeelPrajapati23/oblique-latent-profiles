@@ -15,11 +15,13 @@
 
 \title{Latent Profiles for Oblique Retrieval:\\Document-Side LLM Descriptions on OBLIQ-Bench}
 
-% TODO: fill in author name(s), roll number(s) and e-mail.
-\author{\IEEEauthorblockN{Author Name}
-\IEEEauthorblockA{IT550 Information Retrieval (Prof.\ Sandip Modha)\\
-Institute name\\
-email@example.com}}
+\author{\IEEEauthorblockN{Jeel Prajapati}
+\IEEEauthorblockA{Roll no.\ 202301238\\
+Dhirubhai Ambani University, Gandhinagar}
+\and
+\IEEEauthorblockN{Rudra Desai}
+\IEEEauthorblockA{Roll no.\ 202301255\\
+Dhirubhai Ambani University, Gandhinagar}}
 
 \maketitle
 
@@ -333,6 +335,12 @@ Both query-side uses of the LLM fail for the reason the paper found: the LLM dri
 %=====================================================================
 \section{Conclusion}
 Document-side profiling works when the hidden property is something an LLM can name. On Math, a 7B open model's profiles of proof moves, fused with text retrieval, lift a free retriever from 0.147 to 0.175 pooled nDCG@10, past the paper's best single-stage system on pooled judgments and level with it on gold, for 16 GPU-minutes of one-off cost. On Writing-Style, where the property is low-level and statistical, the same idea fails: profiles carry almost no author signal, while character n-grams and a trained style embedding do. Much of the Math gain comes from gold problems that neither text retriever ranks highly, which profiles bring into the top 10. On both tasks, profiling documents beats rewriting queries with the same LLM, and a 7B re-ranker does not help. Future work: fuse profiles with style features on Writing, profile with a larger open model, test Twitter-Conflict, where relevance rests on a stance an LLM should be able to name, and hand-judge unjudged Math hits.
+
+\section*{Contributions}
+\textbf{Jeel Prajapati} (project lead) proposed the method and research questions, built the data loading, exclusion mask and evaluation pipeline, reproduced the paper's baselines, designed and hand-tested the profile prompts, ran all LLM profiling, rewriting and re-ranking on Kaggle, ran the Math experiments (E2--E5), the ablations and the fusion-weight, lazy-profiling and hubness analyses, and wrote most of this report. \textbf{Rudra Desai} ran the Writing-Style analysis (profile filtering, character n-gram and style-embedding baselines, the same- vs.\ different-author similarity study), contributed to the error analysis, and prepared the figures, slides and interactive demo. Both authors checked the results and the final report.
+
+\section*{Use of AI tools}
+We used AI coding assistants (Claude) for implementation and drafting. All experiments were run, and all numbers and conclusions checked, by the authors.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
