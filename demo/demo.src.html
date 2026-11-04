@@ -1,0 +1,417 @@
+<title>Latent Profile Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["\\[", "\\]"], ["$$", "$$"]] },
+  svg: { fontCache: "global" },
+  startup: { typeset: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<style>
+:root {
+  --bg: #f2f3ef;
+  --surface: #ffffff;
+  --sunk: #e8eae5;
+  --ink: #1a2220;
+  --muted: #5b6662;
+  --line: #d6dad4;
+  --text-hue: #3b5a82;
+  --text-tint: #e4ebf4;
+  --prof-hue: #2c7052;
+  --prof-tint: #e0efe7;
+  --gold: #a86f0c;
+  --gold-fill: #fbecc8;
+  --gold-edge: #d39a2c;
+  --pool-edge: #9c8a63;
+  --hover: #eef0ec;
+  --focus: #3b5a82;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121614; --surface: #1a201e; --sunk: #222927; --ink: #e5e9e6; --muted: #9ba6a1; --line: #2e3633;
+    --text-hue: #94b3dc; --text-tint: #1e2a3a; --prof-hue: #82c8a5; --prof-tint: #18302a;
+    --gold: #e8b955; --gold-fill: #3a2d10; --gold-edge: #c9952f; --pool-edge: #8c7d5c; --hover: #242c29; --focus: #94b3dc;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121614; --surface: #1a201e; --sunk: #222927; --ink: #e5e9e6; --muted: #9ba6a1; --line: #2e3633;
+  --text-hue: #94b3dc; --text-tint: #1e2a3a; --prof-hue: #82c8a5; --prof-tint: #18302a;
+  --gold: #e8b955; --gold-fill: #3a2d10; --gold-edge: #c9952f; --pool-edge: #8c7d5c; --hover: #242c29; --focus: #94b3dc;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans);
+  padding-inline: clamp(16px, 3vw, 40px); padding-block: 28px 64px;
+}
+.wrap { max-width: 1480px; margin: 0 auto; display: grid; gap: 22px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+/* header */
+header { display: grid; gap: 6px; }
+header h1 { font: 600 clamp(26px, 3.4vw, 36px)/1.1 var(--serif); letter-spacing: -.01em; }
+header p { margin: 0; color: var(--muted); max-width: 78ch; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+.field { display: grid; gap: 4px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 2px; }
+.seg button { border: 0; background: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.pick { display: flex; gap: 6px; align-items: center; min-width: 0; }
+select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: min(560px, 100%); font-family: var(--mono); font-size: 13px; }
+.step { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; }
+.step:hover, .seg button:hover:not([aria-pressed="true"]) { background: var(--hover); }
+.task-note { color: var(--muted); font-size: 13px; flex: 1 1 320px; max-width: 70ch; }
+.task-note b { color: var(--ink); font-weight: 600; }
+
+/* query */
+.query { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.query > div { padding: 18px 20px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.query .prof { background: var(--prof-tint); }
+.qhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.chip { font: 500 11px/1 var(--mono); padding: 4px 6px; border-radius: 4px; background: var(--sunk); color: var(--muted); }
+.qtext { font: 16px/1.55 var(--serif); max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ptext { font-size: 13.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.ptext b { font-weight: 600; color: var(--prof-hue); }
+.qtext mjx-container, .dtext mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+
+/* lists */
+.lists-wrap { overflow-x: auto; }
+.lists { display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr)) minmax(230px, 1.2fr); gap: 10px; min-width: 1060px; }
+.group { grid-row: 1; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; padding: 0 2px 4px; border-bottom: 2px solid; }
+.group.t { grid-column: 1 / 3; color: var(--text-hue); border-color: var(--text-hue); }
+.group.p { grid-column: 3 / 5; color: var(--prof-hue); border-color: var(--prof-hue); }
+.group.f { grid-column: 5; color: var(--ink); border-color: var(--ink); }
+.col { grid-row: 2; display: grid; grid-template-rows: auto 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.col.fused { border-color: var(--ink); }
+.colhead { padding: 10px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+.colhead h3 { font: 600 13px/1.3 var(--sans); }
+.score { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.score .big { font: 500 20px/1.1 var(--mono); }
+.score small { color: var(--muted); font-size: 11.5px; }
+ol.hits { list-style: none; margin: 0; padding: 6px; display: grid; gap: 4px; align-content: start; }
+.hit { width: 100%; text-align: left; display: grid; grid-template-columns: 22px 1fr; gap: 2px 6px; border: 1px solid transparent; background: none; border-radius: 6px; padding: 6px 7px; cursor: pointer; }
+.hit:hover, .hit.same { background: var(--hover); border-color: var(--line); }
+.hit .rk { font: 500 12px/1.45 var(--mono); color: var(--muted); }
+.hit .snip { font-size: 12.5px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.hit.gold { background: var(--gold-fill); border-color: var(--gold-edge); }
+.hit.gold .rk { color: var(--gold); font-weight: 600; }
+.hit.pool { border: 1px dashed var(--pool-edge); }
+.hit.same { box-shadow: 0 0 0 2px var(--focus); }
+.hit.sel { box-shadow: 0 0 0 2px var(--ink); }
+.src { grid-column: 2; display: flex; gap: 3px; margin-top: 2px; }
+.src i { width: 15px; height: 6px; border-radius: 2px; background: var(--sunk); }
+.src i.t.on { background: var(--text-hue); }
+.src i.p.on { background: var(--prof-hue); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.sw { display: inline-block; width: 22px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.sw.gold { background: var(--gold-fill); border: 1px solid var(--gold-edge); }
+.sw.pool { border: 1px dashed var(--pool-edge); }
+.sw.src { display: inline-flex; gap: 2px; width: auto; height: auto; margin-right: 6px; vertical-align: 0; }
+.sw.src i { width: 10px; height: 5px; border-radius: 1px; }
+
+/* bottom: gold ranks + detail */
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.panel h2 { font: 600 18px/1.25 var(--serif); }
+.panel .sub { color: var(--muted); font-size: 12.5px; margin: 0; }
+.tbl { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; font-size: 11px; position: sticky; top: 0; background: var(--surface); }
+th.t { color: var(--text-hue); } th.p { color: var(--prof-hue); }
+td:first-child, th:first-child { text-align: left; }
+td.doc { font-family: var(--mono); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+td.r { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+td.r.top { color: var(--gold); font-weight: 600; background: var(--gold-fill); }
+td.r.best { text-decoration: underline; text-underline-offset: 3px; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--hover); }
+tbody tr.sel td { box-shadow: inset 0 -2px 0 var(--ink); }
+
+.dmeta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.rel { font: 600 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 4px 7px; border-radius: 4px; }
+.rel.gold { background: var(--gold-fill); color: var(--gold); border: 1px solid var(--gold-edge); }
+.rel.pool { border: 1px dashed var(--pool-edge); color: var(--muted); }
+.rel.none { background: var(--sunk); color: var(--muted); }
+.ranks { display: flex; flex-wrap: wrap; gap: 6px; }
+.ranks span { font: 12px/1 var(--mono); padding: 5px 7px; border-radius: 4px; background: var(--sunk); }
+.ranks span em { font-style: normal; color: var(--muted); margin-right: 4px; font-family: var(--sans); font-size: 11px; }
+.ranks span.in { background: var(--gold-fill); }
+.dtext { font: 15px/1.55 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; padding-right: 4px; }
+.dprof { background: var(--prof-tint); border-radius: 8px; padding: 12px 14px; }
+.empty { color: var(--muted); font-style: italic; font-family: var(--serif); font-size: 15px; }
+footer { color: var(--muted); font-size: 12px; max-width: 100ch; }
+footer code { font-family: var(--mono); font-size: 11.5px; }
+
+@media (max-width: 900px) {
+  .query, .lower { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hit { transition: background-color .12s, box-shadow .12s; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="label">IT550 · Latent profiles for oblique retrieval · OBLIQ-Bench</span>
+    <h1>Latent Profile Explorer</h1>
+    <p>A Qwen2.5-7B model wrote a short profile of the hidden traits of every document and query: the proof technique for Math, the author's habits for Writing. Pick a query to compare four retrievers (BM25 and Qwen3-Embedding-0.6B, each on raw text and on profiles) with their reciprocal-rank fusion (E4). Gold documents are highlighted. Every list has the exclusion mask applied.</p>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <span class="label">Task</span>
+      <div class="seg" id="task-seg" role="group" aria-label="Task">
+        <button type="button" data-task="math" aria-pressed="true">Math meta-program</button>
+        <button type="button" data-task="writing" aria-pressed="false">Writing style</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label">Order queries by</span>
+      <div class="seg" id="order-seg" role="group" aria-label="Order queries">
+        <button type="button" data-order="gain" aria-pressed="true">Biggest E4 gain</button>
+        <button type="button" data-order="loss" aria-pressed="false">Biggest E4 loss</button>
+        <button type="button" data-order="id" aria-pressed="false">Query id</button>
+      </div>
+    </div>
+    <div class="field" style="min-width:0">
+      <label class="label" for="qsel">Query</label>
+      <div class="pick">
+        <button type="button" class="step" id="prev" aria-label="Previous query">‹</button>
+        <select id="qsel"></select>
+        <button type="button" class="step" id="next" aria-label="Next query">›</button>
+      </div>
+    </div>
+    <div class="task-note" id="task-note"></div>
+  </div>
+
+  <section class="query" aria-label="Query">
+    <div>
+      <div class="qhead"><span class="label">Query</span><span class="chip" id="qid"></span><span class="chip" id="qsplit"></span></div>
+      <div class="qtext" id="qtext"></div>
+    </div>
+    <div class="prof">
+      <div class="qhead"><span class="label" style="color:var(--prof-hue)">Query profile · Qwen2.5-7B</span></div>
+      <div class="ptext" id="qprof"></div>
+    </div>
+  </section>
+
+  <section aria-label="Top 10 per retriever">
+    <div class="lists-wrap">
+      <div class="lists" id="lists"></div>
+    </div>
+  </section>
+
+  <div class="legend" id="legend">
+    <span><i class="sw gold"></i>Gold document</span>
+    <span id="legend-pool"><i class="sw pool"></i>Pooled-relevant only (Math)</span>
+    <span><i class="sw src"><i style="background:var(--text-hue)"></i><i style="background:var(--text-hue)"></i><i style="background:var(--prof-hue)"></i><i style="background:var(--prof-hue)"></i></i>In the E4 column: which of BM25-text, dense-text, BM25-profile, dense-profile also had the doc in their top 10</span>
+    <span>Hover a document to find it in the other lists; click it to read it.</span>
+  </div>
+
+  <div class="lower">
+    <section class="panel" aria-label="Gold document ranks">
+      <h2>Where the gold documents landed</h2>
+      <p class="sub">Rank of each gold document in each list (out of 1,000 retrieved; – means not retrieved). Shaded = inside the top 10, underlined = the best rank. Click a row to read the document.</p>
+      <div class="tbl"><table id="gold-table"></table></div>
+    </section>
+    <section class="panel" id="detail" aria-label="Document">
+      <p class="empty">Click any document to see its text next to its profile.</p>
+    </section>
+  </div>
+
+  <footer>
+    Data: OBLIQ-Bench (Tchuindjo, Shah &amp; Khattab, 2026), CC-BY-4.0. Profiles: Qwen2.5-7B-Instruct-AWQ, made once offline and cached. Runs: <code>runs/&lt;task&gt;/*.json</code>, exported by <code>scripts/export_demo.py</code>. nDCG@10 under each column header is for this query; "mean" is over all judged queries of the task (Math gold/pooled; Writing gold only, all 512 queries). Long documents are cut for display.
+  </footer>
+</div>
+
+<script id="demo-data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById("demo-data").textContent);
+  const BASE = { math: 1, writing: 0 };          // baseline column for "gain/loss": dense-text (Math), BM25-text (Writing)
+  const BASE_NAME = { math: "dense-text", writing: "BM25-text" };
+  const NOTES = {
+    math: (d) => `<b>All ${d.nQueries} queries</b> over ${d.nDocs.toLocaleString()} problems. E4 mean nDCG@10 <b>${d.means.gold[4].toFixed(3)} gold / ${d.means.pool[4].toFixed(3)} pooled</b>, vs dense-text ${d.means.gold[1].toFixed(3)} / ${d.means.pool[1].toFixed(3)} and the paper's Gemini-2-Embedding .144 / .147. Gain and loss are measured against dense-text (gold).`,
+    writing: (d) => `<b>${d.queries.length} of ${d.nQueries} queries</b>: the 20 where E4 beats BM25-text most and the 20 where it loses most. Profiles don't help on this task: E4 mean <b>${d.means.gold[4].toFixed(3)}</b> &lt; BM25-text <b>${d.means.gold[0].toFixed(3)}</b> (gold); profile-only lists score ${d.means.gold[2].toFixed(3)} and ${d.means.gold[3].toFixed(3)}. Each query has about 9 gold snippets by the same author.`
+  };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  let task = store.get("lpe-task") === "writing" ? "writing" : "math";
+  let order = "gain";
+  let qIndex = {};               // task -> selected qid
+  let selDoc = null;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const snip = (t) => t.replace(/\\\[|\\\]|\$\$?/g, " ").replace(/\\(?:frac|dfrac|left|right|displaystyle|mathrm|operatorname)\b/g, "").replace(/\s+/g, " ").trim().slice(0, 140);
+  const fmt = (x) => (x == null ? "–" : x.toFixed(3));
+  const delta = (q) => q.ndcg.gold[4] - q.ndcg.gold[BASE[task]];
+
+  // Bold the "Field:" labels of a profile.
+  const profHTML = (p) => esc(p).replace(/^([A-Z][A-Za-z ]{1,24}):/gm, "<b>$1:</b>");
+
+  function typeset(els) {
+    if (task !== "math") return;
+    const run = () => window.MathJax.typesetPromise(els).catch(() => {});
+    if (window.MathJax && window.MathJax.typesetPromise) run();
+    else { const t = setInterval(() => { if (window.MathJax && window.MathJax.typesetPromise) { clearInterval(t); run(); } }, 300); setTimeout(() => clearInterval(t), 15000); }
+  }
+
+  function sortedQueries() {
+    const qs = DATA[task].queries.slice();
+    if (order === "id") qs.sort((a, b) => a.id.localeCompare(b.id));
+    else qs.sort((a, b) => (order === "gain" ? delta(b) - delta(a) : delta(a) - delta(b)) || a.id.localeCompare(b.id));
+    return qs;
+  }
+
+  function renderSelect() {
+    const qs = sortedQueries();
+    if (!qIndex[task] || !qs.some((q) => q.id === qIndex[task])) qIndex[task] = sortedQueriesDefault();
+    $("qsel").innerHTML = qs.map((q) => {
+      const d = delta(q);
+      return `<option value="${q.id}">${q.id} · ${q.split} · E4 ${q.ndcg.gold[4].toFixed(2)} (${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(2)} vs ${BASE_NAME[task]})</option>`;
+    }).join("");
+    $("qsel").value = qIndex[task];
+  }
+
+  function sortedQueriesDefault() {
+    // Open on the test query with the largest E4 gain over the baseline.
+    const qs = DATA[task].queries.filter((q) => q.split === "test").sort((a, b) => delta(b) - delta(a));
+    return qs[0].id;
+  }
+
+  function renderTask() {
+    document.querySelectorAll("#task-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.task === task)));
+    $("task-note").innerHTML = NOTES[task](DATA[task]);
+    $("legend-pool").hidden = task !== "math";
+    renderSelect();
+    renderQuery();
+  }
+
+  function relOf(q, d) { return q.gold.includes(d) ? "gold" : q.pool.includes(d) ? "pool" : null; }
+
+  function renderQuery() {
+    const D = DATA[task];
+    const q = D.queries.find((x) => x.id === qIndex[task]);
+    selDoc = null;
+    $("qid").textContent = q.id;
+    $("qsplit").textContent = q.split === "dev" ? "dev split" : "test split";
+    $("qtext").textContent = q.text;
+    $("qprof").innerHTML = profHTML(q.profile);
+
+    const top = q.lists.map((l) => new Set(l));
+    const kinds = ["t", "t", "p", "p", "f"];
+    let html = `<div class="group t">Raw text</div><div class="group p">LLM profile</div><div class="group f">Fused</div>`;
+    q.lists.forEach((lst, c) => {
+      const g = q.ndcg.gold[c], p = q.ndcg.pool ? q.ndcg.pool[c] : null;
+      const mean = task === "math" ? `${D.means.gold[c].toFixed(3)} / ${D.means.pool[c].toFixed(3)}` : D.means.gold[c].toFixed(3);
+      html += `<div class="col${c === 4 ? " fused" : ""}" style="grid-column:${c + 1}">
+        <div class="colhead">
+          <h3 style="color:var(${kinds[c] === "t" ? "--text-hue" : kinds[c] === "p" ? "--prof-hue" : "--ink"})">${esc(D.labels[c])}</h3>
+          <div class="score"><span class="big">${fmt(g)}</span>${p != null ? `<small class="mono">pooled ${fmt(p)}</small>` : ""}</div>
+          <small style="color:var(--muted)">nDCG@10 · mean <span class="mono">${mean}</span></small>
+        </div>
+        <ol class="hits">${lst.map((d, i) => {
+          const rel = relOf(q, d);
+          const marks = c === 4 ? `<span class="src" aria-label="In top 10 of: ${[0, 1, 2, 3].filter((k) => top[k].has(d)).map((k) => D.labels[k]).join(", ") || "none"}">${[0, 1, 2, 3].map((k) => `<i class="${kinds[k]}${top[k].has(d) ? " on" : ""}"></i>`).join("")}</span>` : "";
+          return `<li><button type="button" class="hit${rel ? " " + rel : ""}" data-doc="${esc(d)}" title="${esc(d)}">
+            <span class="rk">${i + 1}</span><span class="snip">${esc(snip(D.docs[d].t))}</span>${marks}</button></li>`;
+        }).join("")}</ol>
+      </div>`;
+    });
+    $("lists").innerHTML = html;
+    renderGoldTable(q);
+    $("detail").innerHTML = `<p class="empty">Click any document to see its text next to its profile.</p>`;
+    typeset([$("qtext")]);
+    store.set("lpe-task", task);
+  }
+
+  function renderGoldTable(q) {
+    const D = DATA[task];
+    const short = ["BM25-t", "Dense-t", "BM25-p", "Dense-p", "E4"];
+    const cls = ["t", "t", "p", "p", ""];
+    const rows = q.gold.map((d) => ({ d, r: q.goldRanks[d] }))
+      .sort((a, b) => (a.r[4] ?? 1e9) - (b.r[4] ?? 1e9));
+    let h = `<thead><tr><th>Gold document</th>${short.map((s, i) => `<th class="${cls[i]}">${s}</th>`).join("")}</tr></thead><tbody>`;
+    for (const { d, r } of rows) {
+      const best = Math.min(...r.slice(0, 4).filter((x) => x != null), Infinity);
+      h += `<tr data-doc="${esc(d)}"><td class="doc" title="${esc(d)}">${esc(d)}</td>${r.map((x, i) =>
+        `<td class="r${x != null && x <= 10 ? " top" : ""}${i < 4 && x === best ? " best" : ""}">${x ?? "–"}</td>`).join("")}</tr>`;
+    }
+    const inTop = r => q.gold.filter((d) => q.goldRanks[d][r] != null && q.goldRanks[d][r] <= 10).length;
+    h += `</tbody><tfoot><tr><td style="color:var(--muted)">In top 10 (of ${q.gold.length})</td>${short.map((_, i) => `<td class="r">${inTop(i)}</td>`).join("")}</tr></tfoot>`;
+    $("gold-table").innerHTML = h;
+  }
+
+  function showDoc(d) {
+    const D = DATA[task];
+    const q = D.queries.find((x) => x.id === qIndex[task]);
+    const doc = D.docs[d];
+    if (!doc) return;
+    selDoc = d;
+    document.querySelectorAll(".hit.sel, tbody tr.sel").forEach((e) => e.classList.remove("sel"));
+    document.querySelectorAll(`[data-doc="${CSS.escape(d)}"]`).forEach((e) => {
+      if (e.classList.contains("hit") || e.tagName === "TR") e.classList.add("sel");
+    });
+    const rel = relOf(q, d);
+    const ranks = q.goldRanks[d] || q.lists.map((l) => { const i = l.indexOf(d); return i < 0 ? null : i + 1; });
+    const known = !!q.goldRanks[d];
+    const short = ["BM25-t", "Dense-t", "BM25-p", "Dense-p", "E4"];
+    $("detail").innerHTML = `
+      <div class="dmeta">
+        <h2 class="mono" style="font:500 14px/1.3 var(--mono);overflow-wrap:anywhere">${esc(d)}</h2>
+        <span class="rel ${rel || "none"}">${rel === "gold" ? "Gold" : rel === "pool" ? "Pooled-relevant" : "Not judged relevant"}</span>
+      </div>
+      <div class="ranks">${ranks.map((x, i) => `<span class="${x != null && x <= 10 ? "in" : ""}"><em>${short[i]}</em>${x ?? (known ? "–" : "&gt;10")}</span>`).join("")}</div>
+      <div class="label">Document</div>
+      <div class="dtext" id="dtext"></div>
+      <div class="dprof"><div class="label" style="color:var(--prof-hue);margin-bottom:6px">Document profile · Qwen2.5-7B</div><div class="ptext">${profHTML(doc.p)}</div></div>`;
+    $("dtext").textContent = doc.t;
+    typeset([$("dtext")]);
+    if (window.innerWidth < 900) $("detail").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+
+  // events
+  $("task-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.dataset.task !== task) { task = b.dataset.task; renderTask(); } });
+  $("order-seg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    order = b.dataset.order;
+    document.querySelectorAll("#order-seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const qs = sortedQueries(); qIndex[task] = qs[0].id; renderSelect(); renderQuery();
+  });
+  $("qsel").addEventListener("change", (e) => { qIndex[task] = e.target.value; renderQuery(); });
+  function step(dir) {
+    const qs = sortedQueries(); const i = qs.findIndex((q) => q.id === qIndex[task]);
+    qIndex[task] = qs[(i + dir + qs.length) % qs.length].id; $("qsel").value = qIndex[task]; renderQuery();
+  }
+  $("prev").addEventListener("click", () => step(-1));
+  $("next").addEventListener("click", () => step(1));
+  $("lists").addEventListener("click", (e) => { const b = e.target.closest(".hit"); if (b) showDoc(b.dataset.doc); });
+  $("gold-table").addEventListener("click", (e) => { const r = e.target.closest("tbody tr"); if (r) showDoc(r.dataset.doc); });
+  const hl = (d) => document.querySelectorAll(".hit").forEach((h) => h.classList.toggle("same", d != null && h.dataset.doc === d));
+  $("lists").addEventListener("mouseover", (e) => { const b = e.target.closest(".hit"); hl(b ? b.dataset.doc : null); });
+  $("lists").addEventListener("mouseleave", () => hl(null));
+  $("lists").addEventListener("focusin", (e) => { const b = e.target.closest(".hit"); if (b) hl(b.dataset.doc); });
+
+  renderTask();
+})();
+</script>

@@ -124,5 +124,5 @@ JSON with ~20 example queries). Link it from the slides.
 - [x] 2. `reports/lazy_profiling.md` + `fig_lazy_profiling.png`. Math: the candidate union covers the corpus fast (K=50 → 77%), so savings are small; batch A at 54% of the corpus loses only 0.008/0.007 (p = .09/.16). Profiles find gold docs the text retrievers miss (A > B). Writing: per-query B lifts E4 from 0.059 to 0.090 but stays below BM25-t 0.099
 - [x] 3. `reports/hubness.md`. Math: hubs are mild (max N_10 = 9/151), CSLS +0.001–0.003, not significant, dev picks no correction → the crowding is a local near-duplicate cluster, not global hubs. Writing: strong hubs (one doc in 100/512 top-10s, skew 16.9) from templated profiles; CSLS-doc k=50 halves the max and lifts E4 0.060 → 0.065 (test p = 2e-4), still far below BM25-t 0.099
 - [ ] 4. (optional) style encoder / Twitter
-- [ ] 5. demo artifact linked from slides
+- [x] 5. demo: `scripts/export_demo.py` → `demo/profile_explorer.html`, published at https://claude.ai/artifact/EuxsRC71iNinWh1EB81wtf, linked from the slides (takeaway footer + misses notes)
 - [x] `CLAUDE.md` status section updated after each step (steps 0–3)
