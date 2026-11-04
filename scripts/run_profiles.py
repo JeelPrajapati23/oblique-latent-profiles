@@ -134,7 +134,9 @@ def main():
             if setting == name:  # control: is the E4 gain from profiles, or just from fusing two text runs?
                 rows["RRF text only (BM25-t + dense-t)"] = rrf([text[bt], text[dt]])
             for n, r in runs.items():
-                save_run(r, name, re.sub(r"[^\w.-]+", "_", n.split(" w=")[0]).strip("_"))
+                # drop only the weight list: cutting at " w=" also dropped the "[soln variant]" tag,
+                # so the soln run overwrote the main weighted run
+                save_run(r, name, re.sub(r"[^\w.-]+", "_", re.sub(r" w=\[[^\]]*\]", "", n)).strip("_"))
             rows.update(runs)
             notes.append(f"- {setting}: profile components picked on dev: `{bp}`, `{dp}`; "
                          f"weights (BM25-t, dense-t, BM25-p, dense-p) tuned on dev: {w}.")

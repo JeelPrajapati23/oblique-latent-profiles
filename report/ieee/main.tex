@@ -24,7 +24,7 @@ email@example.com}}
 \maketitle
 
 \begin{abstract}
-Oblique queries are relevant through a hidden property of the document, such as a proof technique or an author's style, rather than its topic. OBLIQ-Bench showed that modern retrievers handle them poorly and tried only query-side fixes; its GPT-5.2 query rewriter collapsed Writing-Style from nDCG@10 0.164 to 0.018. We test the document side instead. An open LLM (Qwen2.5-7B-Instruct) reads every document once, offline, and writes a short \emph{latent profile} of its hidden traits. Profiles are indexed with BM25 and Qwen3-Embedding-0.6B beside the raw text, and the four ranked lists are fused with reciprocal rank fusion. On Math, the fused system lifts pooled nDCG@10 from 0.147 to 0.175, above the paper's best single-stage retriever (Gemini-2-Embedding, 0.147), and beats the text baseline on held-out queries ($p=0.023$ gold, $0.013$ pooled). It also beats the same LLM used as a query rewriter. On Writing-Style the method fails (0.060 vs.\ 0.099 for BM25): profiles carry almost no author signal (same- vs.\ different-author AUC 0.55), while character n-grams and a style embedding do (fused, 0.128). Ablations show that profiler size matters (3B is significantly worse than 7B) while profile length and the no-topic instruction do not, and a 7B listwise re-ranker hurts. All experiments use open models and about six GPU-hours on free Kaggle T4s.
+Oblique queries are relevant through a hidden property of the document, such as a proof technique or an author's style, rather than its topic. OBLIQ-Bench showed that modern retrievers handle them poorly and tried only query-side fixes; its GPT-5.2 query rewriter collapsed Writing-Style from nDCG@10 0.164 to 0.018. We test the document side instead. An open LLM (Qwen2.5-7B-Instruct) reads every document once, offline, and writes a short \emph{latent profile} of its hidden traits. Profiles are indexed with BM25 and Qwen3-Embedding-0.6B beside the raw text, and the four ranked lists are fused with reciprocal rank fusion. On Math, the fused system lifts pooled nDCG@10 from 0.147 to 0.175, above the paper's best single-stage retriever (Gemini-2-Embedding, 0.147), and beats the text baseline on held-out queries ($p=0.023$ gold, $0.013$ pooled); on gold judgments it matches Gemini (0.142 vs.\ 0.144) rather than passing it. It also beats the same LLM used as a query rewriter. On Writing-Style the method fails (0.060 vs.\ 0.099 for BM25): profiles carry almost no author signal (same- vs.\ different-author AUC 0.55), while character n-grams and a style embedding do (fused, 0.128). Ablations show that profiler size matters (3B is significantly worse than 7B) while profile length and the no-topic instruction do not, and a 7B listwise re-ranker hurts. All experiments use open models and about six GPU-hours on free Kaggle T4s.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -87,7 +87,7 @@ We build four indexes: BM25~\cite{bm25} and Qwen3-Embedding-0.6B~\cite{qwen3emb}
 \begin{equation}
 \mathrm{RRF}(d)=\sum_{i=1}^{4}\frac{w_i}{k+\mathrm{rank}_i(d)},\qquad k=60,
 \end{equation}
-with equal weights $w_i=1$. We also report weights tuned on the dev split.
+with equal weights $w_i=1$. We also report weights tuned on the dev split and, in Section~\ref{sec:further}, with cross-validation.
 
 \subsection{Baselines and variants}
 \textbf{E2, query rewriting:} the same 7B model rewrites each query once, and the rewrite is searched with Qwen3 over raw text. On Writing we use the paper's authorship rewriter prompt verbatim; the paper gives no Math rewriter prompt, so ours follows its published Twitter template.
@@ -102,12 +102,13 @@ with equal weights $w_i=1$. We also report weights tuned on the dev split.
 \caption{Tasks used (from OBLIQ-Bench).}
 \label{tab:data}
 \footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrl@{}}
 \toprule
 Task & Queries & Corpus & Rel./query & Labels \\
 \midrule
 Math Meta-Program & 151 & 3,508 & 13.5 / 14.3 & GPT-5, clustered \\
-Writing-Style & 512 & 10,389 & 9.0 & authorship (62 authors) \\
+Writing-Style & 512 & 10,389 & 9.0 & authorship, 62 auth. \\
 \bottomrule
 \end{tabular}
 \\[2pt]{\scriptsize Rel./query: Math gold / pooled; Writing gold.}
@@ -141,12 +142,12 @@ Both baselines reproduce (Table~\ref{tab:e1}). Qwen3-0.6B lands within 0.005 of 
 System & nDCG@10 & R@100 \\
 \midrule
 Math BM25 & .028/.035 (.022/.029) & .089/.095 (.088/.029) \\
-Math Qwen3-0.6B & .115/.142 (--/.143) & .309/.336 (.309/.336) \\
+Math Qwen3-0.6B & .115/.142 (.116/.143) & .309/.336 (.309/.336) \\
 Writing BM25 & .083 (.077) & .225 (.208) \\
 Writing Qwen3-0.6B & .045 (.046) & .107 (.103) \\
 \bottomrule
 \end{tabular}
-\\[2pt]{\scriptsize Some paper Math BM25 pooled cells look like typos (R@50 = R@100 = .029). TODO: fill the paper's Math Qwen3 gold nDCG@10.}
+\\[2pt]{\scriptsize Some paper Math BM25 pooled cells look like typos (R@50 = R@100 = .029).}
 \end{table}
 
 \begin{table*}[t]
@@ -165,7 +166,7 @@ Qwen3-0.6B text (E1) & .117/.147 & .313/.341 & baseline && .045 & .107 & 2e-15\d
 E2: 7B query rewrite + Qwen3 & .104/.141 & .341/.366 & .64/.83 && .023 & .075 & 2e-25\dn \\
 E3: profiles only & .124/.146 & .368/.382 & .35/.74 && .010 & .058 & 1e-29\dn \\
 \textbf{E4: text + profiles, RRF} & \textbf{.142/.175} & .383/.410 & \textbf{.023\up/.013\up} && .060 & .196 & 5e-9\dn \\
-E4, dev-tuned weights & .162/.195 & .439/.456 & 9e-4\up/4e-4\up && .098 & .252 & .45 \\
+E4, dev-tuned weights & .134/.171 & .359/.387 & .19/.032\up && .098 & .252 & .45 \\
 E5: E4 + 7B listwise re-rank & .126/.156 & .383/.410 & .19/.23 && -- & -- & -- \\
 E4, solution-aware profiles$^\dagger$ & .144/.174 & .437/.459 & .008\up/.007\up && -- & -- & -- \\
 E4, profiles w/o Voice/Tone & -- & -- & -- && .075 & .205 & 6e-6\dn \\
@@ -173,7 +174,8 @@ Char 3--5-gram TF-IDF$^\ddagger$ & -- & -- & -- && .091 & .266 & .19 \\
 Style-Embedding$^\ddagger$ & -- & -- & -- && .075 & .210 & .019\dn \\
 BM25 + char n-gram + Style-Emb.$^\ddagger$ & -- & -- & -- && .128 & .353 & 6e-9\up \\
 \midrule
-\multicolumn{8}{@{}l}{\emph{Paper (nDCG@10; Math pooled):} Gemini-2-Embedding .147 / .164; GPT-5.2 rewriter + Gemini .185 / .018; multi-hop agent .207 / .061; oracle re-ranker .329 / .515} \\
+\multicolumn{8}{@{}l}{\emph{Paper (nDCG@10, Math gold/pooled; Writing):} Gemini-2-Embedding .144/.147; .164 \quad GPT-5.2 rewriter + Gemini .142/.185; .018} \\
+\multicolumn{8}{@{}l}{\quad GPT-5.2 multi-hop agent .161/.207; .061 \quad oracle re-ranker (gold injected) .279/.329; .515} \\
 \bottomrule
 \end{tabular}
 \\[2pt]{\scriptsize $^\dagger$Documents profiled together with their solutions, which the paper's retrievers never saw; not a headline number. $^\ddagger$Non-LLM style baselines, not part of the profile method.}
@@ -186,13 +188,13 @@ BM25 + char n-gram + Style-Emb.$^\ddagger$ & -- & -- & -- && .128 & .353 & 6e-9\
 \label{fig:main}
 \end{figure*}
 
-\subsection{Math (RQ2--RQ5)}
-E4 reaches 0.175 pooled nDCG@10, above the paper's Gemini-2-Embedding (0.147), and beats the Qwen3 text baseline on test queries ($p=0.023$/$0.013$; Table~\ref{tab:main}, Fig.~\ref{fig:main}).
+\subsection{Math (RQ2--RQ5)}\label{sec:math}
+E4 reaches 0.175 pooled nDCG@10, above the paper's Gemini-2-Embedding (0.147), and beats the Qwen3 text baseline on test queries ($p=0.023$/$0.013$; Table~\ref{tab:main}, Fig.~\ref{fig:main}). On gold judgments the margin disappears: E4's 0.142 matches Gemini (0.144) and the GPT-5.2 rewriter (0.142) rather than passing them. The gain over our own text baseline holds on both (gold 0.117 $\rightarrow$ 0.142).
 \textbf{RQ2:} profiles alone (E3) match the text baseline (0.146 vs.\ 0.147 pooled, not significant) without using the problem text at query time.
 \textbf{RQ3:} fusion beats both. Fusing the two \emph{text} indexes alone gives 0.098/0.124, below Qwen3 text, so the gain comes from the profiles rather than from fusing more lists.
 \textbf{RQ4:} E4 beats the same LLM used as a query rewriter ($p=0.012$/$0.029$ on test); E2 itself is no different from Qwen3 text.
 \textbf{RQ5:} the 7B re-ranker makes E4 worse (0.156 vs.\ 0.175 pooled; 46 queries worse, 23 better) and closes none of the gap to the oracle's 0.329.
-Weights tuned on the 30 dev queries ($[0, 2, 0.5, 0.5]$, dropping BM25 text) reach 0.197 pooled on test, above the paper's GPT-5.2 rewriter (0.185). We keep equal-weight E4 as the headline because 30 queries is a small basis for tuning.
+Weights tuned on the 30 dev queries ($[0, 2, 0.5, 0.5]$, dropping BM25 text) overfit: 0.124/0.162 on test vs.\ 0.139/0.173 for equal weights. With repeated 5-fold cross-validation, learned weights give 0.142/0.171, no different from equal weights ($p=0.89$/$0.36$), and even weights chosen on all queries reach only 0.150/0.178 (Section~\ref{sec:further}). Equal-weight RRF is therefore the headline.
 
 \subsection{Writing-Style (RQ2--RQ4)}
 Profiles fail on Writing. E4 (0.060) is significantly \emph{below} BM25 over raw text (0.099), and profiles alone score 0.010. Dropping the templated Voice and Tone fields, or keeping only Signature phrases and Other habits, makes profiles worse (0.004--0.006 alone). RQ4 still holds: the rewriter reproduces the paper's collapse with an open LLM (0.023, half of Qwen3 on the original query, $p=4\times10^{-7}$), and E4 beats it ($p=2\times10^{-12}$). The style signal does exist: character n-grams and a style embedding each match BM25 alone, and their fusion with BM25 reaches 0.128 ($p=6\times10^{-9}$), still below Gemini's 0.164. Adding the profile indexes to that fusion lowers it to 0.110.
@@ -292,13 +294,36 @@ Raw text, Qwen3-0.6B & .265 & .207 & .663 \\
 \label{fig:hist}
 \end{figure*}
 
+\subsection{Further analyses}\label{sec:further}
+Three follow-up experiments probe the fusion weights, where the gain comes from, and the crowding seen above. All run locally on the cached profiles and embeddings, with no new LLM calls.
+
+\textbf{Learned fusion weights do not help on Math.} Weights tuned on the 30 dev queries overfit (Section~\ref{sec:math}). To give tuning a fair chance, we pick weights from the same grid ($w_i\in\{0,0.5,1,2\}$, 255 vectors) inside repeated 5-fold cross-validation (50 repeats), so every query is scored by weights that never saw it. On Math this gives 0.142/0.171, the same as equal weights (0.142/0.175; $p=0.89$/$0.36$). With more training queries the held-out gain over equal weights rises only from $-0.005$ (30 queries) to $+0.001$ (121), and the best single weight vector chosen on all queries, an upper bound, reaches just 0.150/0.178 (Fig.~\ref{fig:cv}). On Writing, cross-validated weights do help (0.100 vs.\ 0.060, $p<10^{-17}$), but only by switching the BM25-profile index off in every fold and down-weighting the dense one, which brings E4 back to plain BM25 text (0.099). Learned weights thus confirm both main findings: equal-weight RRF is the right choice on Math, and on Writing profiles add nothing.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig5_cv_weights.png}
+\caption{Held-out gain of grid-tuned RRF weights over equal weights as the number of training queries grows (gold nDCG@10; 200 random splits per point, band = interquartile range). On Math the gain stays near zero.}
+\label{fig:cv}
+\end{figure}
+
+\textbf{Profiles find documents that text retrieval misses.} We simulate profiling only the documents that the two text retrievers surface. For each query, the candidates are the union of the top-$K$ BM25-text and Qwen3-text results. Profiles are then used either as a full index over all candidates of all queries (\emph{batch}) or only to re-rank each query's own candidates (\emph{per-query}); a random subset of the same size is the control (Fig.~\ref{fig:lazy}). On Math, the candidates hold few gold documents: 16\% at $K=20$ and 36\% at $K=100$ (about 180 candidates per query). Per-query profiling is therefore clearly worse than the full system at small $K$ (0.112/0.144 at $K=20$; $p=0.001$), while the batch index, which can reach documents outside a query's own candidates, loses little (0.134/0.168 with 54\% of the corpus profiled; $p=0.09$/$0.16$). Much of the gain therefore comes from gold documents that neither text retriever ranks highly, not from re-ordering text results. The choice of documents matters too: a random 37\% scores 0.099/0.119, against 0.129/0.160 for the batch candidates. The savings are modest, though: the candidates of 151 queries already cover 77\% of the corpus at $K=50$. On Writing, per-query use helps (0.090 vs.\ 0.059 at $K=10$; $p=2\times10^{-9}$) because it stops profiles from pulling in off-target snippets, but it stays below BM25 text (0.099, $p=0.024$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig6_lazy_profiling.png}
+\caption{E4 when only part of the corpus is profiled. \emph{Batch}: profile indexes over the union of all queries' text candidates; \emph{per-query}: profiles re-rank only each query's own candidates; \emph{random}: a random subset of the same size. Points are $K=10,20,50,100,200,500$ text candidates per retriever.}
+\label{fig:lazy}
+\end{figure*}
+
+\textbf{Generic profiles are a local problem, not hubs.} A hub is a document that appears in many queries' top 10. If generic profiles acted as hubs, hubness reduction on the dense-profile index should help. We test centring and CSLS~\cite{csls} ($2\cos(q,d)-r_d$, with $r_d$ the mean cosine of $d$ to its $k$ nearest document profiles), choosing $k$ on dev. On Math, hubness is mild: no document appears in more than 9 of the 151 top-10 lists. The best CSLS setting moves E4 by at most $+0.003$ ($p\geq0.17$), and dev picks no correction at all. The series-evaluation losses above therefore come from a local cluster of near-duplicate profiles, and fixing them needs more specific profiles rather than a correction of scores. On Writing, the templated profiles do create hubs: one snippet appears in 100 of the 512 top-10 lists, and 85\% of snippets never appear in any. CSLS halves the largest count and lifts E4 from 0.056 to 0.063 on test ($p=2\times10^{-4}$), still far below BM25 text. This is further evidence that the Writing profiles are generic.
+
 \subsection{Query rewriting and re-ranking}
 Both query-side uses of the LLM fail for the reason the paper found: the LLM drifts to the topic. On Writing, rewrites quote topical jargon and summarise content (``focusing on the use of technical jargon like `adversarial robustness', `reward hacking' \ldots''), exactly what an authorship query must ignore. The 7B re-ranker changes the order substantially (median Kendall $\tau$ 0.23 against its input; only 11\% of windows unchanged), but its order is worse than RRF's. Judging shared reasoning from problem statements alone seems beyond a 7B model; the paper's oracle improved most (.329 $\rightarrow$ .473) only when shown solutions.
 
 %=====================================================================
 \section{Limitations}
 \begin{itemize}
-\item \textbf{Small Math test set.} 121 test queries give wide intervals; 30 dev queries are too few to trust tuned fusion weights, even though they did well on test.
+\item \textbf{Small Math test set.} 121 test queries give wide intervals, and 30 dev queries are too few to tune fusion weights; cross-validated weights did no better than equal weights.
 \item \textbf{Pooled judgments} come from the paper's systems and may under-score E4; we did not hand-judge unjudged hits. Gold nDCG still shows the gain (0.117 $\rightarrow$ 0.142).
 \item \textbf{Different embedders.} We pass the paper's Gemini number with an open stack; this does not show that profiles would add as much on top of Gemini.
 \item \textbf{One profiler family.} A larger open model or a new Writing prompt might write more distinctive profiles; we did not test either.
@@ -307,7 +332,7 @@ Both query-side uses of the LLM fail for the reason the paper found: the LLM dri
 
 %=====================================================================
 \section{Conclusion}
-Document-side profiling works when the hidden property is something an LLM can name. On Math, a 7B open model's profiles of proof moves, fused with text retrieval, lift a free retriever from 0.147 to 0.175 pooled nDCG@10, past the paper's best single-stage system, for 16 GPU-minutes of one-off cost. On Writing-Style, where the property is low-level and statistical, the same idea fails: profiles carry almost no author signal, while character n-grams and a trained style embedding do. On both tasks, profiling documents beats rewriting queries with the same LLM, and a 7B re-ranker does not help. Future work: fuse profiles with style features on Writing, profile with a larger open model, test Twitter-Conflict, where relevance rests on a stance an LLM should be able to name, and hand-judge unjudged Math hits.
+Document-side profiling works when the hidden property is something an LLM can name. On Math, a 7B open model's profiles of proof moves, fused with text retrieval, lift a free retriever from 0.147 to 0.175 pooled nDCG@10, past the paper's best single-stage system on pooled judgments and level with it on gold, for 16 GPU-minutes of one-off cost. On Writing-Style, where the property is low-level and statistical, the same idea fails: profiles carry almost no author signal, while character n-grams and a trained style embedding do. Much of the Math gain comes from gold problems that neither text retriever ranks highly, which profiles bring into the top 10. On both tasks, profiling documents beats rewriting queries with the same LLM, and a 7B re-ranker does not help. Future work: fuse profiles with style features on Writing, profile with a larger open model, test Twitter-Conflict, where relevance rests on a stance an LLM should be able to name, and hand-judge unjudged Math hits.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
